@@ -1,0 +1,31 @@
+services:
+  privatebin:
+    image: privatebin/nginx-fpm-alpine:latest
+    container_name: privatebin
+    user: "1000:1000"
+    environment:
+      - TZ=America/New_York
+      - PHP_TZ=America/New_York
+    volumes:
+      - /mnt/storage/privatebin:/srv/data
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      # Internal domain
+      - "traefik.http.routers.privatebin-internal.rule=Host(`bin.lab.sellingtron.com`)"
+      - "traefik.http.routers.privatebin-internal.entrypoints=websecure"
+      - "traefik.http.routers.privatebin-internal.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.privatebin-internal.service=privatebin"
+      # External domain
+      - "traefik.http.routers.privatebin-external.rule=Host(`bin.sellingtron.com`)"
+      - "traefik.http.routers.privatebin-external.entrypoints=websecure"
+      - "traefik.http.routers.privatebin-external.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.privatebin-external.service=privatebin"
+      # Service definition
+      - "traefik.http.services.privatebin.loadbalancer.server.port=8080"
+    restart: unless-stopped
+
+networks:
+  traefik:
+    external: true
